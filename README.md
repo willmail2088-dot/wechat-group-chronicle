@@ -143,6 +143,9 @@ pip install zstandard      # 可选
 # 1) 把记录规整成标准格式，顺便体检
 python3 scripts/prep_export.py 原始文件.csv -o data/chat.csv
 
+# 1.5) 没有通讯录时：从群记录反推班子名单（换新单位的第一件事）
+python3 scripts/discover_board.py --chat data/chat.csv --recent 90 -o data/board.json
+
 # 2) 周公告
 python3 scripts/extract_notices.py --db-dir data/decrypted/message \
         --chatroom 1234567890@chatroom -o data/weekly_focus.json
@@ -155,6 +158,33 @@ cp config/example.json chronicle.config.json    # 改 board 名单
 ```
 
 打开 `output/chronicle/月志-合订.html`。
+
+### 到岗第一周：没有通讯录怎么开局
+
+换个单位（乡镇调街道、A 镇调 B 街道）最卡的一步是「不知道班子有谁」。
+
+`discover_board.py` 专门解这个：扫群记录里的值班模板（「带班领导：X
+值班领导：Y」，每周轮换，轮值必是班子成员）和「姓名+职务」紧邻表述，
+反推候选名单，按证据强度和信号类型打分，附带每人最后一次在群里露面的日期。
+
+```bash
+# --recent 90 只保留最近 90 天还活动的人，用来判断「现任」班子
+python3 scripts/discover_board.py --chat data/chat.csv --recent 90 --org-type street
+```
+
+输出三块：班子候选（带职务和证据）、其他相关的人（多为线办负责人）、
+带班天数汇总（能看出班子规模和值班节奏）。最后打印一段可直接粘进 config
+的 `board` / `board_order`。
+
+已实测的一个 16 个月、约 3 万条的乡镇群：全时段推出 27 人，近 90 天 18 人，
+排名靠前的全是书记、镇长、部长一级。**但自动化只能给候选**：
+
+- 职务取的是词频最高项，同一个人可能因为中途提拔，同时有「副镇长」和「镇长」两种叫法，`title_votes` 里保留了分布
+- 从没在群里留过名的领导推不出来（比如刚调来的、只管外部协调的）
+- 名字是两三个字的常见词有误判可能，看 `evidence` 里的证据条数再定
+
+所以正确用法是：跑一遍 → 拿结果去问「这些人里哪些还在任、职务对不对」→
+有通讯录就以通讯录为准。比让人凭空回忆一份名单快得多。
 
 ### 配置文件最小改动
 
@@ -231,6 +261,7 @@ wechat-group-chronicle/
 ├── scripts/
 │   ├── _common.py                配置加载 / 字体 / 路径 / 文本工具
 │   ├── prep_export.py            任意格式 → 标准 chat.csv + 体检
+│   ├── discover_board.py         群记录 → 班子候选名单（冷启动用）
 │   ├── extract_notices.py        解密库 → weekly_focus.json
 │   ├── import_notices.py         文本 → weekly_focus.json
 │   ├── profile_month.py          ★核心：五层剖面 → month_profile.json
@@ -239,6 +270,7 @@ wechat-group-chronicle/
 │   └── run.ps1                   Windows 一键
 ├── references/
 │   ├── architecture.md           方法论：五层模型为什么这么切
+│   ├── new-unit-checklist.md     ★换新单位要准备什么材料（可直接转发）
 │   ├── data-model.md             三种输入/中间文件/输出的完整字段表
 │   ├── config.md                 每个配置字段的作用与改法
 │   ├── troubleshooting.md        症状 → 原因 → 解决

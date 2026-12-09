@@ -33,11 +33,14 @@ description: 把机关/单位工作群的聊天记录做成「月志」——每
 
 ---
 
-## 三条命令跑完
+## 四条命令跑完
 
 ```bash
 # 0) 先自检：python 3.9+，不需要第三方库
 python3 scripts/prep_export.py 原始导出.csv -o data/chat.csv   # 规整 + 体检
+
+# 0.5) 换新单位、手上没通讯录时：从群记录反推班子名单
+python3 scripts/discover_board.py --chat data/chat.csv --recent 90 -o data/board.json
 
 # 1) 周公告（二选一）
 python3 scripts/extract_notices.py --db-dir data/decrypted/message \
@@ -62,6 +65,33 @@ python3 scripts/build_chronicle.py --config chronicle.config.json
 | 周公告（每周工作要点）拿得到吗？ | 拿不到就只能靠群记录推断重点，可信度降一档，要跟用户说明 |
 | 聊天记录能覆盖多久，有没有断月？ | 只有几个月就别做「去年同月对比」，判据失效会得出错误结论 |
 
+**名单拿不到时不要卡住**：先跑 `discover_board.py --recent 90`，它会从
+「带班领导/值班领导」这类值班模板 + 「姓名+职务」紧邻表述里反推候选，
+带末次活跃日期和证据条数，实测一个 16 个月、3 万条的群能推出 27 人、
+近 90 天 18 人。拿这份去问用户「这些人里哪些还在任、职务对不对」，
+比让对方凭空写一份名单快得多。**但它是候选，不是结论**——职务取的是
+词频最高项，同一人可能有「副镇长」和「镇长」两种称呼（中途提拔），
+最终以通讯录或用户确认的为准。
+
+### 换到一个新单位（尤其是乡镇→街道）
+
+街道和乡镇的职务体系不同，配置不能直接套：
+
+| | 乡镇 | 街道 |
+|---|---|---|
+| 一把手 | 党委书记 | 党工委书记 |
+| 政府正职 | 镇长 / 乡长 | 办事处主任 |
+| 人大 | 人大主席 | 人大工委主任 |
+| 纪检 | 纪委书记 | 纪工委书记 |
+| 下设 | 线办（农业、民政、综治…） | 办 / 中心 / 队（党政办、综治中心、综合行政执法队…） |
+| 基层单元 | 村 | 社区（也可能有村改居） |
+
+`discover_board.py` 的职务词表两套都认，不用改。但 config 里的
+`canon` / `evidence` / `project_suffix` 是乡镇口径（早稻、烟叶、土地延包、
+村级换届），街道要换掉——城区街道基本没有农业生产，重点是城市管理、
+物业、老旧小区改造、征地拆迁、综治维稳。**具体词表按这个街道的实际
+工作来定，不要照抄**。
+
 ---
 
 ## 下一步读哪里
@@ -69,6 +99,7 @@ python3 scripts/build_chronicle.py --config chronicle.config.json
 | 想知道 | 去看 |
 |---|---|
 | 为什么这么设计、每层在解决什么问题 | `references/architecture.md` |
+| **换到新单位，该跟对方要哪些材料** | `references/new-unit-checklist.md` |
 | 输入输出每个字段是什么 | `references/data-model.md` |
 | 配置怎么改（换单位、加战役、调颜色） | `references/config.md` |
 | 报错、结果不对、中文乱码 | `references/troubleshooting.md` |
