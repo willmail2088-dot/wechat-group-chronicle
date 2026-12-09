@@ -33,11 +33,49 @@ description: 把机关/单位工作群的聊天记录做成「月志」——每
 
 ---
 
-## 四条命令跑完
+## 记录从哪来（唯一的硬门槛）
+
+本 skill **不实现解密**。你只需要拿到一张四列的表：
+
+```
+时间, 发送者, 类型, 内容
+2026-11-03 09:12:44, 王建国, 文本, 上午到杏村督查帮扶台账
+```
+
+来源只有三种，按优先级：
+
+| 来源 | 要走什么 |
+|---|---|
+| 已经解密的微信库 / 别人给的 CSV | 直接 `prep_export.py` |
+| 第三方工具导出的 JSON / SQLite | 先 `convert_export.py` 转标准 CSV |
+| 微信 PC 端「多选消息 → 复制」的文本 | 先 `convert_export.py --mode text` |
+
+**分平台导出指南**（含工具选择表、版本边界、失败症状，核实于 2026-12-09）：
+
+- Windows → `references/wechat-export-windows.md`
+- macOS → `references/wechat-export-macos.md`
+
+三条实践结论，能省掉大量试错：
+
+1. **先确认微信的完整四段版本号**（如 `4.2.1.11`）。`4.2.0.13` 和 `4.2.1.11`
+   的取钥路径不同，工具支持前者不代表支持后者，选错是**静默失败**（不报错、但拿不到密钥）
+2. **导出工具一年换一茬**，别把链路写死在某个工具上。判断标准只有两条：
+   最近三个月有提交、README 里写着你那个精确到第四段的版本号。star 数不可信
+3. **人工挑的数据往往比全量更好用**。全量记录里 70% 以上是打卡、值班模板和
+   「收到」；如果用户只想知道最近几周在干什么，让他多选复制几段，比折腾解密快得多
+
+---
+
+## 五步跑完
 
 ```bash
-# 0) 先自检：python 3.9+，不需要第三方库
-python3 scripts/prep_export.py 原始导出.csv -o data/chat.csv   # 规整 + 体检
+# 0) 先看手里是什么格式
+python3 scripts/prep_export.py 原始导出.csv -o data/chat.csv   # 已经是标准 CSV：规整 + 体检
+
+# 0.4) 不是标准 CSV（JSON / SQLite 导出 / 微信多选复制的文本）：先转换
+python3 scripts/convert_export.py 导出.json -o data/chat.csv
+#     字段名对不上？先看有哪些字段，再 --map 指定
+python3 scripts/convert_export.py 导出.json --list-fields
 
 # 0.5) 换新单位、手上没通讯录时：从群记录反推班子名单
 python3 scripts/discover_board.py --chat data/chat.csv --recent 90 -o data/board.json
@@ -104,7 +142,9 @@ python3 scripts/build_chronicle.py --config chronicle.config.json
 | 配置怎么改（换单位、加战役、调颜色） | `references/config.md` |
 | 报错、结果不对、中文乱码 | `references/troubleshooting.md` |
 | 在 Windows 上怎么跑 | `references/windows.md` |
+| Windows 上怎么从微信把记录导出来 | `references/wechat-export-windows.md` |
 | macOS 上怎么从微信库里把记录和密钥拿出来 | `references/wechat-export-macos.md` |
+| 这个包要整个交给不懂技术的人用 | `START-HERE.md` |
 
 ---
 

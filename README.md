@@ -103,6 +103,29 @@ git clone https://github.com/willmail2088-dot/wechat-group-chronicle.git
 
 `references/architecture.md` 里写了五层剖面模型和判定规则，把聊天记录 CSV 交给任意大模型，附上那份规则，让它按同样口径输出也能得到结构相近的结果（只是稳定性和可复现性不如脚本）。
 
+### 要把整个包交给不懂技术的人
+
+比如把工具交给一位刚调任的领导，让他自己跑。这时候**不要让他读 README**，
+让他读 `START-HERE.md`——那份是按「不懂技术、也不想知道原理」写的，
+开头就是「把这个文件夹发给 AI，再说这句话」。
+
+三种交付形态，按可靠性排：
+
+| 形态 | 适合 |
+|---|---|
+| 打成一个 zip 直接发过去（微信/邮件） | 最稳。不依赖网络和账号，对方解压就能发给 AI |
+| 发 GitHub 链接 | 方便，但对方的环境要能访问 GitHub |
+| 拷 U 盘 | 内网环境没外网时唯一选择 |
+
+配一句话：
+
+> 这个文件夹是一个分析工具，请先读 `START-HERE.md`，然后按里面的流程
+> 帮我把「XXX单位机关干部群」的记录做成月志。我不懂技术，需要我操作的地方
+> 请一步步告诉我。
+
+`START-HERE.md` 末尾专门有一节是写给 agent 看的，agent 读到就知道该按
+`SKILL.md` 走、遇到缺通讯录先跑 `discover_board.py`、以及不要自己编名单。
+
 ### 装完必须做的一件事：填配置
 
 仓库里只有 `config/example.json`（占位人名：王建国 / 陈志远 / 周红）。
@@ -141,7 +164,11 @@ pip install zstandard      # 可选
 
 ```bash
 # 1) 把记录规整成标准格式，顺便体检
+#    已经是标准 CSV：
 python3 scripts/prep_export.py 原始文件.csv -o data/chat.csv
+#    如果是导出工具的 JSON / SQLite，或微信多选复制的文本，先转换：
+python3 scripts/convert_export.py 导出.json -o data/chat.csv
+python3 scripts/convert_export.py 粘贴.txt  -o data/chat.csv --mode text
 
 # 1.5) 没有通讯录时：从群记录反推班子名单（换新单位的第一件事）
 python3 scripts/discover_board.py --chat data/chat.csv --recent 90 -o data/board.json
@@ -253,6 +280,7 @@ python3 scripts/prep_export.py x.csv -o data/chat.csv \
 
 ```
 wechat-group-chronicle/
+├── START-HERE.md                 ★整个包发给不懂技术的人时，让他先读这个
 ├── SKILL.md                      入口，agent 先读这个
 ├── README.md                     本文件
 ├── config/
@@ -261,6 +289,7 @@ wechat-group-chronicle/
 ├── scripts/
 │   ├── _common.py                配置加载 / 字体 / 路径 / 文本工具
 │   ├── prep_export.py            任意格式 → 标准 chat.csv + 体检
+│   ├── convert_export.py         ★导出工具的 JSON/文本 → 标准 chat.csv
 │   ├── discover_board.py         群记录 → 班子候选名单（冷启动用）
 │   ├── extract_notices.py        解密库 → weekly_focus.json
 │   ├── import_notices.py         文本 → weekly_focus.json
@@ -275,6 +304,7 @@ wechat-group-chronicle/
 │   ├── config.md                 每个配置字段的作用与改法
 │   ├── troubleshooting.md        症状 → 原因 → 解决
 │   ├── windows.md                Windows 全流程
+│   ├── wechat-export-windows.md  ★Windows 上导聊天记录（工具选择+版本边界）
 │   └── wechat-export-macos.md    macOS 抓密钥与解密完整链路
 └── samples/
     ├── chat.sample.csv           20 行脱敏样本
