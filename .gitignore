@@ -1,0 +1,20 @@
+# 真实配置含班子成员姓名，不要提交
+config/huitang.local.json
+config/*.local.json
+
+# 数据与产出
+data/
+output/
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 系统
+.DS_Store
+Thumbs.db
