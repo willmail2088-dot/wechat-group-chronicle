@@ -70,6 +70,56 @@
 
 ---
 
+## 零、怎么装到另一台机器上
+
+这个仓库整体就是一个 skill 目录。装法分三种情况：
+
+**A. 另一台 WorkBuddy（macOS / Windows 都行）**
+
+```bash
+git clone https://github.com/willmail2088-dot/wechat-group-chronicle.git
+```
+
+把克隆下来的整个目录放到用户级技能目录：
+
+| 平台 | 目标路径 |
+|---|---|
+| macOS / Linux | `~/.workbuddy/skills/wechat-group-chronicle/` |
+| Windows | `%USERPROFILE%\.workbuddy\skills\wechat-group-chronicle\` |
+
+放好后重启 WorkBuddy，对话里让它「用 wechat-group-chronicle 出月志」即可被识别。
+别把仓库里的 `.git` 一起搬进去也能用，但建议保留，方便以后 `git pull` 升级。
+
+**B. 豆包 / 其他不认技能目录的 agent**
+
+直接把仓库地址丢给它，并指定读 `SKILL.md`：
+
+> 这是个 skill 仓库：https://github.com/willmail2088-dot/wechat-group-chronicle
+> 请先读 SKILL.md 和 references/architecture.md，再按里面的流程执行。
+
+`SKILL.md` 是给 agent 看的执行说明（短、可操作），`README.md` 是给人的说明书。
+
+**C. 只想要产物、不想跑脚本**
+
+`references/architecture.md` 里写了五层剖面模型和判定规则，把聊天记录 CSV 交给任意大模型，附上那份规则，让它按同样口径输出也能得到结构相近的结果（只是稳定性和可复现性不如脚本）。
+
+### 装完必须做的一件事：填配置
+
+仓库里只有 `config/example.json`（占位人名：王建国 / 陈志远 / 周红）。
+
+**真实姓名、村名、办公室名单不进仓库**，因为那属于内部信息。使用前复制一份：
+
+```bash
+cp config/example.json config/myorg.json
+```
+
+然后在 `config/myorg.json` 里改：班子名单、办公室归并表、专项检索词、模板消息判定阈值。
+各字段含义见 `references/config.md`。所有脚本都支持 `--config config/myorg.json`。
+
+`.gitignore` 已忽略 `config/*.local.json`，你把自己的配置命名为 `myorg.local.json` 就不会被误提交。
+
+---
+
 ## 三、快速开始
 
 ### 环境
